@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import '../screens/search_screen.dart';
+import '../screens/home_screen.dart';
+import '../screens/hourly_forecast_list_screen.dart';
+import '../screens/daily_forecast_list_screen.dart';
 
 class AppDrawer extends StatelessWidget {
   final Function(String) onCitySelected;
@@ -24,11 +27,7 @@ class AppDrawer extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: const [
-                  Icon(
-                    Icons.cloud,
-                    color: Colors.white,
-                    size: 64,
-                  ),
+                  Icon(Icons.cloud, color: Colors.white, size: 64),
                   SizedBox(height: 10),
                   Text(
                     'Weather App',
@@ -43,26 +42,67 @@ class AppDrawer extends StatelessWidget {
             ),
           ),
           ListTile(
-            leading: const Icon(Icons.location_city, color: Colors.blue),
+            leading: const Icon(Icons.home, color: Colors.black54),
+            title: const Text(
+              'Home',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w400),
+            ),
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.pushAndRemoveUntil(
+                context,
+                MaterialPageRoute(builder: (context) => const HomeScreen()),
+                (route) => false,
+              );
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.access_time, color: Colors.black54),
+            title: const Text(
+              'Hourly Forecast',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w400),
+            ),
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const HourlyForecastListScreen(),
+                ),
+              );
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.calendar_today, color: Colors.black54),
+            title: const Text(
+              'Daily Forecast',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w400),
+            ),
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const DailyForecastListScreen(),
+                ),
+              );
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.location_on, color: Colors.black54),
             title: const Text(
               'Places',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w500,
-              ),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w400),
             ),
-            onTap: () async {
-              Navigator.pop(context); // Close the drawer
-              final selectedCity = await Navigator.push(
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.push(
                 context,
                 MaterialPageRoute(builder: (context) => const SearchScreen()),
               );
-              if (selectedCity != null) {
-                onCitySelected(selectedCity);
-              }
             },
           ),
-          const Divider(),
+          const Spacer(),
         ],
       ),
     );

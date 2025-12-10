@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/weather.dart';
 import '../services/weather_service.dart';
+import 'forecast_screen.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -62,9 +63,7 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Select City'),
-      ),
+      appBar: AppBar(title: const Text('Select City')),
       body: Column(
         children: [
           Padding(
@@ -91,13 +90,30 @@ class _SearchScreenState extends State<SearchScreen> {
                         child: ListTile(
                           leading: Image.network(snapshot.data!.iconUrl),
                           title: Text(city),
-                          subtitle: Text('${snapshot.data!.temperature}°C - ${snapshot.data!.conditionText}'),
+                          subtitle: Text(
+                            '${snapshot.data!.temperature}°C - ${snapshot.data!.conditionText}',
+                          ),
                           trailing: ElevatedButton(
                             onPressed: () {
-                              Navigator.pop(context, city);
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                      ForecastScreen(cityName: city),
+                                ),
+                              );
                             },
-                            child: const Text('Select'),
+                            child: const Text('View Forecast'),
                           ),
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    ForecastScreen(cityName: city),
+                              ),
+                            );
+                          },
                         ),
                       );
                     } else if (snapshot.hasError) {
