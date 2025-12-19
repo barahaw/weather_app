@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../screens/search_screen.dart';
+import '../screens/list_city_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/hourly_forecast_list_screen.dart';
 import '../screens/daily_forecast_list_screen.dart';
@@ -94,12 +94,15 @@ class AppDrawer extends StatelessWidget {
               'Places',
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w400),
             ),
-            onTap: () {
+            onTap: () async {
               Navigator.pop(context);
-              Navigator.push(
+              final selectedCity = await Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => const SearchScreen()),
+                MaterialPageRoute(builder: (context) => const ListCityScreen()),
               );
+              if (selectedCity != null) {
+                onCitySelected(selectedCity);
+              }
             },
           ),
           const Spacer(),

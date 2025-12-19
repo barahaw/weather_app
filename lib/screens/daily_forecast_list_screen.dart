@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/weather.dart';
-import '../services/weather_service.dart';
+import '../services/forecast_service.dart';
 
+/// Screen displaying daily weather forecasts
 class DailyForecastListScreen extends StatefulWidget {
   const DailyForecastListScreen({super.key});
 
@@ -12,98 +13,43 @@ class DailyForecastListScreen extends StatefulWidget {
 }
 
 class _DailyForecastListScreenState extends State<DailyForecastListScreen> {
-  final WeatherService weatherService = WeatherService();
-  final String defaultCity = 'Jerusalem';
+  static const String _defaultCity = 'Jerusalem';
+  static const String _screenTitle = 'Daily Forecast';
+  static const double _iconSize = 32;
+  static const double _verticalPadding = 8;
+  static const double _horizontalPadding = 12;
+
+  late final ForecastService _weatherService = ForecastService();
+
+  String _getDayName(DateTime date) {
+    final now = DateTime.now();
+    final isToday =
+        date.day == now.day && date.month == now.month && date.year == now.year;
+    final isTomorrow =
+        date.day == now.day + 1 &&
+        date.month == now.month &&
+        date.year == now.year;
+
+    if (isToday) {
+      return 'Today';
+    } else if (isTomorrow) {
+      return 'Tomorrow';
+    } else {
+      return DateFormat('EEEE').format(date);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Daily Forecast')),
+      appBar: AppBar(title: const Text(_screenTitle)),
       body: FutureBuilder<WeatherForecast>(
-        future: weatherService.fetchForecast(defaultCity),
+        future: _weatherService.fetchForecast(_defaultCity),
         builder: (context, snapshot) {
           if (snapshot.hasData) {
-            final forecast = snapshot.data!;
-            return ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: forecast.forecastDays.length,
-              itemBuilder: (context, index) {
-                final day = forecast.forecastDays[index];
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Image.network(day.iconUrl, width: 64, height: 64),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    _formatDate(day.date),
-                                    style: const TextStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  Text(
-                                    day.conditionText,
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      color: Colors.grey[600],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
-                          children: [
-                            _buildInfoItem(
-                              'High',
-                              '${day.maxTemp.toStringAsFixed(1)}°C',
-                              Icons.arrow_upward,
-                              Colors.red,
-                            ),
-                            _buildInfoItem(
-                              'Low',
-                              '${day.minTemp.toStringAsFixed(1)}°C',
-                              Icons.arrow_downward,
-                              Colors.blue,
-                            ),
-                            _buildInfoItem(
-                              'Rain',
-                              '${day.chanceOfRain.toStringAsFixed(0)}%',
-                              Icons.water_drop,
-                              Colors.lightBlue,
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            );
+            return _buildForecastList(snapshot.data!.forecastDays);
           } else if (snapshot.hasError) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.error_outline, size: 64, color: Colors.red),
-                  const SizedBox(height: 16),
-                  Text('Error: ${snapshot.error}'),
-                ],
-              ),
-            );
+            return _buildErrorWidget(snapshot.error.toString());
           }
           return const Center(child: CircularProgressIndicator());
         },
@@ -111,33 +57,63 @@ class _DailyForecastListScreenState extends State<DailyForecastListScreen> {
     );
   }
 
-  String _formatDate(DateTime date) {
-    final now = DateTime.now();
-    if (date.day == now.day && date.month == now.month) {
-      return 'Today - ${DateFormat('MMM d').format(date)}';
-    } else if (date.day == now.day + 1 && date.month == now.month) {
-      return 'Tomorrow - ${DateFormat('MMM d').format(date)}';
-    } else {
-      return DateFormat('EEEE, MMM d').format(date);
-    }
+  Widget _buildForecastList(List<ForecastDay> forecastDays) {
+    return ListView.builder(
+      padding: const EdgeInsets.all(_verticalPadding),
+      itemCount: forecastDays.length,
+      itemBuilder: (context, index) => _buildForecastCard(forecastDays[index]),
+    );
   }
 
-  Widget _buildInfoItem(
-    String label,
-    String value,
-    IconData icon,
-    Color color,
-  ) {
-    return Column(
-      children: [
-        Icon(icon, color: color, size: 20),
-        const SizedBox(height: 4),
-        Text(label, style: TextStyle(fontSize: 12, color: Colors.grey[600])),
-        Text(
-          value,
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-        ),
-      ],
+  Widget _buildForecastCard(ForecastDay day) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 1),
+      padding: const EdgeInsets.all(_horizontalPadding),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border(bottom: BorderSide(color: Colors.grey.shade200)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                _getDayName(day.date),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w400,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Image.network(day.iconUrl, width: _iconSize, height: _iconSize),
+              const SizedBox(height: 4),
+              Text(
+                'High: ${day.maxTemp.toStringAsFixed(0)}°C',
+                style: const TextStyle(fontSize: 13),
+              ),
+              Text(
+                'Low: ${day.minTemp.toStringAsFixed(0)}°C',
+                style: const TextStyle(fontSize: 13),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildErrorWidget(String error) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.error_outline, size: 64, color: Colors.red),
+          const SizedBox(height: 16),
+          Text('Error: $error'),
+        ],
+      ),
     );
   }
 }

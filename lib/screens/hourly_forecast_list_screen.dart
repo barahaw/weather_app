@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import '../models/weather.dart';
-import '../services/weather_service.dart';
-import 'hourly_forecast_screen.dart';
+import '../services/forecast_service.dart';
 
+/// Screen displaying hourly weather forecasts
 class HourlyForecastListScreen extends StatefulWidget {
   const HourlyForecastListScreen({super.key});
 
@@ -12,63 +12,42 @@ class HourlyForecastListScreen extends StatefulWidget {
 }
 
 class _HourlyForecastListScreenState extends State<HourlyForecastListScreen> {
-  final WeatherService weatherService = WeatherService();
-  final String defaultCity = 'Jerusalem';
+  static const String _defaultCity = 'Jerusalem';
+  static const String _screenTitle = 'Hourly Forecast';
+  static const double _iconSize = 32;
+  static const double _verticalPadding = 8;
+  static const double _horizontalPadding = 12;
+
+  late final ForecastService _weatherService = ForecastService();
+
+  String _formatTime(DateTime time) {
+    final hour = time.hour.toString().padLeft(2, '0');
+    final minute = time.minute.toString().padLeft(2, '0');
+    return '$hour:$minute';
+  }
+
+  List<HourlyForecast> _extractHourlyForecasts(List<ForecastDay> forecastDays) {
+    final allHourly = <HourlyForecast>[];
+    for (var day in forecastDays) {
+      allHourly.addAll(day.hourlyForecasts);
+    }
+    return allHourly;
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Hourly Forecast')),
+      appBar: AppBar(title: const Text(_screenTitle)),
       body: FutureBuilder<WeatherForecast>(
-        future: weatherService.fetchForecast(defaultCity),
+        future: _weatherService.fetchForecast(_defaultCity),
         builder: (context, snapshot) {
           if (snapshot.hasData) {
-            final forecast = snapshot.data!;
-            return ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: forecast.forecastDays.length,
-              itemBuilder: (context, index) {
-                final day = forecast.forecastDays[index];
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.all(12),
-                    leading: Image.network(day.iconUrl, width: 50, height: 50),
-                    title: Text(
-                      _formatDate(day.date),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                      ),
-                    ),
-                    subtitle: Text(day.conditionText),
-                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => HourlyForecastScreen(
-                            cityName: defaultCity,
-                            forecastDay: day,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                );
-              },
+            final hourlyList = _extractHourlyForecasts(
+              snapshot.data!.forecastDays,
             );
+            return _buildHourlyList(hourlyList);
           } else if (snapshot.hasError) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.error_outline, size: 64, color: Colors.red),
-                  const SizedBox(height: 16),
-                  Text('Error: ${snapshot.error}'),
-                ],
-              ),
-            );
+            return _buildErrorWidget(snapshot.error.toString());
           }
           return const Center(child: CircularProgressIndicator());
         },
@@ -76,15 +55,63 @@ class _HourlyForecastListScreenState extends State<HourlyForecastListScreen> {
     );
   }
 
-  String _formatDate(DateTime date) {
-    final now = DateTime.now();
-    if (date.day == now.day && date.month == now.month) {
-      return 'Today';
-    } else if (date.day == now.day + 1 && date.month == now.month) {
-      return 'Tomorrow';
-    } else {
-      final days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-      return days[date.weekday - 1];
-    }
+  Widget _buildHourlyList(List<HourlyForecast> hourlyList) {
+    return ListView.builder(
+      padding: const EdgeInsets.all(_verticalPadding),
+      itemCount: hourlyList.length,
+      itemBuilder: (context, index) => _buildHourlyCard(hourlyList[index]),
+    );
+  }
+
+  Widget _buildHourlyCard(HourlyForecast hourly) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 1),
+      padding: const EdgeInsets.all(_horizontalPadding),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border(bottom: BorderSide(color: Colors.grey.shade200)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                _formatTime(hourly.time),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w400,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Image.network(
+                hourly.iconUrl,
+                width: _iconSize,
+                height: _iconSize,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '${hourly.temperature.toStringAsFixed(0)}°C',
+                style: const TextStyle(fontSize: 13),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildErrorWidget(String error) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.error_outline, size: 64, color: Colors.red),
+          const SizedBox(height: 16),
+          Text('Error: $error'),
+        ],
+      ),
+    );
   }
 }
