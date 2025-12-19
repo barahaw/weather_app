@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../models/weather.dart';
 import '../services/weather_service.dart';
 
-/// Screen displaying list of cities with current weather
 class ListCityScreen extends StatefulWidget {
   const ListCityScreen({super.key});
 

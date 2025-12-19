@@ -1,24 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../models/weather.dart';
-import '../services/forecast_service.dart';
+import '../providers/weather_provider.dart';
 
-/// Screen displaying hourly weather forecasts
-class HourlyForecastListScreen extends StatefulWidget {
+class HourlyForecastListScreen extends StatelessWidget {
   const HourlyForecastListScreen({super.key});
-
-  @override
-  State<HourlyForecastListScreen> createState() =>
-      _HourlyForecastListScreenState();
-}
-
-class _HourlyForecastListScreenState extends State<HourlyForecastListScreen> {
-  static const String _defaultCity = 'Jerusalem';
-  static const String _screenTitle = 'Hourly Forecast';
-  static const double _iconSize = 32;
-  static const double _verticalPadding = 8;
-  static const double _horizontalPadding = 12;
-
-  late final ForecastService _weatherService = ForecastService();
 
   String _formatTime(DateTime time) {
     final hour = time.hour.toString().padLeft(2, '0');
@@ -36,28 +22,34 @@ class _HourlyForecastListScreenState extends State<HourlyForecastListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.watch<WeatherProvider>();
+    final forecast = provider.forecast;
     return Scaffold(
-      appBar: AppBar(title: const Text(_screenTitle)),
-      body: FutureBuilder<WeatherForecast>(
-        future: _weatherService.fetchForecast(_defaultCity),
-        builder: (context, snapshot) {
-          if (snapshot.hasData) {
-            final hourlyList = _extractHourlyForecasts(
-              snapshot.data!.forecastDays,
-            );
+      appBar: AppBar(title: const Text('Hourly Forecast')),
+      body: RefreshIndicator(
+        onRefresh: provider.refresh,
+        child: Builder(
+          builder: (context) {
+            if (provider.isLoading && forecast == null) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (provider.error != null && forecast == null) {
+              return _buildErrorWidget(provider.error!);
+            }
+            if (forecast == null) {
+              return const Center(child: Text('No forecast data'));
+            }
+            final hourlyList = _extractHourlyForecasts(forecast.forecastDays);
             return _buildHourlyList(hourlyList);
-          } else if (snapshot.hasError) {
-            return _buildErrorWidget(snapshot.error.toString());
-          }
-          return const Center(child: CircularProgressIndicator());
-        },
+          },
+        ),
       ),
     );
   }
 
   Widget _buildHourlyList(List<HourlyForecast> hourlyList) {
     return ListView.builder(
-      padding: const EdgeInsets.all(_verticalPadding),
+      padding: const EdgeInsets.all(8),
       itemCount: hourlyList.length,
       itemBuilder: (context, index) => _buildHourlyCard(hourlyList[index]),
     );
@@ -66,7 +58,7 @@ class _HourlyForecastListScreenState extends State<HourlyForecastListScreen> {
   Widget _buildHourlyCard(HourlyForecast hourly) {
     return Container(
       margin: const EdgeInsets.only(bottom: 1),
-      padding: const EdgeInsets.all(_horizontalPadding),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
         border: Border(bottom: BorderSide(color: Colors.grey.shade200)),
@@ -85,11 +77,7 @@ class _HourlyForecastListScreenState extends State<HourlyForecastListScreen> {
                 ),
               ),
               const SizedBox(height: 4),
-              Image.network(
-                hourly.iconUrl,
-                width: _iconSize,
-                height: _iconSize,
-              ),
+              Image.network(hourly.iconUrl, width: 32, height: 32),
               const SizedBox(height: 4),
               Text(
                 '${hourly.temperature.toStringAsFixed(0)}°C',

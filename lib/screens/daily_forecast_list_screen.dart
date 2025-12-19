@@ -1,25 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 import '../models/weather.dart';
-import '../services/forecast_service.dart';
+import '../providers/weather_provider.dart';
 
-/// Screen displaying daily weather forecasts
-class DailyForecastListScreen extends StatefulWidget {
+class DailyForecastListScreen extends StatelessWidget {
   const DailyForecastListScreen({super.key});
-
-  @override
-  State<DailyForecastListScreen> createState() =>
-      _DailyForecastListScreenState();
-}
-
-class _DailyForecastListScreenState extends State<DailyForecastListScreen> {
-  static const String _defaultCity = 'Jerusalem';
-  static const String _screenTitle = 'Daily Forecast';
-  static const double _iconSize = 32;
-  static const double _verticalPadding = 8;
-  static const double _horizontalPadding = 12;
-
-  late final ForecastService _weatherService = ForecastService();
 
   String _getDayName(DateTime date) {
     final now = DateTime.now();
@@ -41,25 +27,33 @@ class _DailyForecastListScreenState extends State<DailyForecastListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.watch<WeatherProvider>();
+    final forecast = provider.forecast;
     return Scaffold(
-      appBar: AppBar(title: const Text(_screenTitle)),
-      body: FutureBuilder<WeatherForecast>(
-        future: _weatherService.fetchForecast(_defaultCity),
-        builder: (context, snapshot) {
-          if (snapshot.hasData) {
-            return _buildForecastList(snapshot.data!.forecastDays);
-          } else if (snapshot.hasError) {
-            return _buildErrorWidget(snapshot.error.toString());
-          }
-          return const Center(child: CircularProgressIndicator());
-        },
+      appBar: AppBar(title: const Text('Daily Forecast')),
+      body: RefreshIndicator(
+        onRefresh: provider.refresh,
+        child: Builder(
+          builder: (context) {
+            if (provider.isLoading && forecast == null) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (provider.error != null && forecast == null) {
+              return _buildErrorWidget(provider.error!);
+            }
+            if (forecast == null) {
+              return const Center(child: Text('No forecast data'));
+            }
+            return _buildForecastList(forecast.forecastDays);
+          },
+        ),
       ),
     );
   }
 
   Widget _buildForecastList(List<ForecastDay> forecastDays) {
     return ListView.builder(
-      padding: const EdgeInsets.all(_verticalPadding),
+      padding: const EdgeInsets.all(8),
       itemCount: forecastDays.length,
       itemBuilder: (context, index) => _buildForecastCard(forecastDays[index]),
     );
@@ -68,7 +62,7 @@ class _DailyForecastListScreenState extends State<DailyForecastListScreen> {
   Widget _buildForecastCard(ForecastDay day) {
     return Container(
       margin: const EdgeInsets.only(bottom: 1),
-      padding: const EdgeInsets.all(_horizontalPadding),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
         border: Border(bottom: BorderSide(color: Colors.grey.shade200)),
@@ -87,7 +81,7 @@ class _DailyForecastListScreenState extends State<DailyForecastListScreen> {
                 ),
               ),
               const SizedBox(height: 4),
-              Image.network(day.iconUrl, width: _iconSize, height: _iconSize),
+              Image.network(day.iconUrl, width: 32, height: 32),
               const SizedBox(height: 4),
               Text(
                 'High: ${day.maxTemp.toStringAsFixed(0)}°C',
