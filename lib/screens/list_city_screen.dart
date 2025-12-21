@@ -20,7 +20,7 @@ class _ListCityScreenState extends State<ListCityScreen> {
     'Jenin',
     'Jericho',
     'Tulkarm',
-    'Qalqilya',
+    'Qalqilya PS',
     'Cairo',
     'Dubai',
     'Amman',

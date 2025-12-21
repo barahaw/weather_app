@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:geolocator/geolocator.dart';
 import '../models/weather.dart';
 import '../services/weather_service.dart';
 import '../services/forecast_service.dart';
@@ -19,7 +20,7 @@ class WeatherProvider extends ChangeNotifier {
     ForecastService? forecastService,
   }) : _weatherService = weatherService ?? WeatherService(),
        _forecastService = forecastService ?? ForecastService() {
-    Future.microtask(refresh);
+    Future.microtask(_bootstrapWithLocation);
   }
 
   String get city => _city;
@@ -63,6 +64,31 @@ class WeatherProvider extends ChangeNotifier {
         _weather = await _weatherService.fetchWeather(_city);
       },
       errorMessage: 'Failed to refresh current weather for $_city',
+    );
+  }
+
+  Future<void> useCurrentLocation() async {
+    await _executeAsyncOperation(
+      operation: () async {
+        final position = await _getCurrentPosition();
+
+        final results = await Future.wait([
+          _weatherService.fetchWeatherByCoords(
+            position.latitude,
+            position.longitude,
+          ),
+          _forecastService.fetchForecastByCoords(
+            position.latitude,
+            position.longitude,
+            days: 3,
+          ),
+        ]);
+
+        _weather = results[0] as Weather;
+        _forecast = results[1] as WeatherForecast;
+        _city = _weather?.cityName ?? 'Current Location';
+      },
+      errorMessage: 'Failed to load weather for current location',
     );
   }
 
@@ -110,5 +136,39 @@ class WeatherProvider extends ChangeNotifier {
 
   void _setError(String message) {
     _error = message;
+  }
+
+  Future<void> _bootstrapWithLocation() async {
+    await useCurrentLocation();
+
+    if (_weather == null || _forecast == null) {
+      await refresh();
+    }
+  }
+
+  Future<Position> _getCurrentPosition() async {
+    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) {
+      throw Exception('Location services are disabled');
+    }
+
+    var permission = await Geolocator.checkPermission();
+
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied) {
+        throw Exception('Location permission denied');
+      }
+    }
+
+    if (permission == LocationPermission.deniedForever) {
+      throw Exception(
+        'Location permissions are permanently denied. Enable them from settings.',
+      );
+    }
+
+    return Geolocator.getCurrentPosition(
+      desiredAccuracy: LocationAccuracy.high,
+    );
   }
 }
