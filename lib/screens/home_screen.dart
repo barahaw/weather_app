@@ -18,7 +18,15 @@ class HomeScreen extends StatelessWidget {
             icon: const Icon(Icons.my_location),
             onPressed: provider.isLoading
                 ? null
-                : () => provider.useCurrentLocation(),
+                : () async {
+                    await provider.useCurrentLocation();
+                    if (!context.mounted) return;
+                    if (provider.error != null) {
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(SnackBar(content: Text(provider.error!)));
+                    }
+                  },
           ),
         ],
       ),
@@ -31,11 +39,11 @@ class HomeScreen extends StatelessWidget {
   }
 
   Widget _buildBody(BuildContext context, WeatherProvider provider) {
-    if (provider.isLoading && provider.data == null) {
+    if (provider.isLoading && provider.weather == null) {
       return const Center(child: CircularProgressIndicator());
     }
 
-    if (provider.error != null && provider.data == null) {
+    if (provider.error != null && provider.weather == null) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -48,11 +56,9 @@ class HomeScreen extends StatelessWidget {
       );
     }
 
-    if (provider.data == null) {
+    if (provider.weather == null) {
       return const Center(child: Text('No data'));
     }
-
-    final data = provider.data!;
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -62,68 +68,20 @@ class HomeScreen extends StatelessWidget {
           child: Column(
             children: [
               Text(
-                data.cityName,
+                provider.weather!.cityName,
                 style: Theme.of(context).textTheme.headlineMedium,
               ),
               const SizedBox(height: 10),
-              Image.network(data.iconUrl),
+              Image.network(provider.weather!.iconUrl),
               const SizedBox(height: 10),
               Text(
-                '${data.temperature}°C',
+                '${provider.weather!.temperature}°C',
                 style: Theme.of(context).textTheme.displayMedium,
               ),
               Text(
-                data.conditionText,
+                provider.weather!.conditionText,
                 style: Theme.of(context).textTheme.titleLarge,
               ),
-              const SizedBox(height: 24),
-              if (data.dailyForecasts.isNotEmpty)
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Forecast',
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      height: 150,
-                      child: ListView.builder(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: data.dailyForecasts.length,
-                        itemBuilder: (context, index) {
-                          final day = data.dailyForecasts[index];
-                          return Card(
-                            child: Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: Column(
-                                children: [
-                                  Text(
-                                    '${day.date.month}/${day.date.day}',
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.bodySmall,
-                                  ),
-                                  Image.network(day.iconUrl, width: 40),
-                                  Text(
-                                    '${day.maxTemp}°',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  Text(
-                                    '${day.minTemp}°',
-                                    style: const TextStyle(fontSize: 12),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                ),
             ],
           ),
         ),
