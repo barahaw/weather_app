@@ -8,32 +8,34 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<WeatherProvider>();
-
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Weather App"),
+        title: const Text('Weather App'),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.my_location),
-            onPressed: provider.isLoading
-                ? null
-                : () async {
-                    await provider.useCurrentLocation();
-                    if (!context.mounted) return;
-                    if (provider.error != null) {
-                      ScaffoldMessenger.of(
-                        context,
-                      ).showSnackBar(SnackBar(content: Text(provider.error!)));
-                    }
-                  },
+          Consumer<WeatherProvider>(
+            builder: (context, provider, _) => IconButton(
+              icon: const Icon(Icons.my_location),
+              onPressed: provider.isLoading
+                  ? null
+                  : () async {
+                      await provider.useCurrentLocation();
+                      if (!context.mounted) return;
+                      if (provider.error != null) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(provider.error!)),
+                        );
+                      }
+                    },
+            ),
           ),
         ],
       ),
-      drawer: AppDrawer(onCitySelected: provider.setCity),
-      body: RefreshIndicator(
-        onRefresh: provider.refresh,
-        child: _buildBody(context, provider),
+      drawer: const AppDrawer(),
+      body: Consumer<WeatherProvider>(
+        builder: (context, provider, _) => RefreshIndicator(
+          onRefresh: provider.refresh,
+          child: _buildBody(context, provider),
+        ),
       ),
     );
   }

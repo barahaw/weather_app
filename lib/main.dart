@@ -12,12 +12,8 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MultiProvider(
-      providers: [
-        ChangeNotifierProvider<WeatherProvider>(
-          create: (_) => WeatherProvider(),
-        ),
-      ],
+    return ChangeNotifierProvider(
+      create: (context) => WeatherProvider(),
       child: MaterialApp(
         title: 'Weather App',
         theme: ThemeData(

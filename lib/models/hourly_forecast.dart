@@ -29,7 +29,7 @@ class HourlyForecast {
         chanceOfRain: (json['chance_of_rain'] as num?)?.toDouble() ?? 0.0,
         windSpeed: (json['wind_kph'] as num?)?.toDouble() ?? 0.0,
         humidity: (json['humidity'] as num?)?.toInt() ?? 0,
-      );
+      ); 
     } catch (e) {
       throw Exception('Failed to parse HourlyForecast from JSON: $e');
     }

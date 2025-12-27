@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../providers/weather_provider.dart';
 import '../screens/list_city_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/hourly_forecast_list_screen.dart';
 import '../screens/daily_forecast_list_screen.dart';
 
 class AppDrawer extends StatelessWidget {
-  final Function(String) onCitySelected;
-
-  const AppDrawer({super.key, required this.onCitySelected});
+  const AppDrawer({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -95,13 +95,19 @@ class AppDrawer extends StatelessWidget {
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w400),
             ),
             onTap: () async {
+              // Capture the provider reference before the drawer is popped.
+              final weatherProvider = Provider.of<WeatherProvider>(
+                context,
+                listen: false,
+              );
+
               Navigator.pop(context);
               final selectedCity = await Navigator.push(
                 context,
                 MaterialPageRoute(builder: (context) => const ListCityScreen()),
               );
               if (selectedCity != null) {
-                onCitySelected(selectedCity);
+                weatherProvider.setCity(selectedCity);
               }
             },
           ),
