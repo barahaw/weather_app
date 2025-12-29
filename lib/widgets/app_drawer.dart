@@ -95,7 +95,6 @@ class AppDrawer extends StatelessWidget {
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w400),
             ),
             onTap: () async {
-              // Capture the provider reference before the drawer is popped.
               final weatherProvider = Provider.of<WeatherProvider>(
                 context,
                 listen: false,

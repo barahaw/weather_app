@@ -21,7 +21,6 @@ class ForecastDay {
     required this.hourlyForecasts,
   });
 
-  /// Creates a ForecastDay instance from JSON API response
   factory ForecastDay.fromJson(Map<String, dynamic> json) {
     try {
       final day = json['day'] as Map<String, dynamic>? ?? {};

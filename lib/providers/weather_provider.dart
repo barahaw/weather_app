@@ -43,61 +43,41 @@ class WeatherProvider extends ChangeNotifier {
     refresh();
   }
 
-  Future<void> refresh() async {
+  Future<void> refresh({
+    bool weather = true,
+    bool forecast = true,
+    int days = 3,
+  }) async {
+    if (!weather && !forecast) return;
+
     await _executeAsyncOperation(
       operation: () async {
-        final results = await Future.wait([
-          _weatherService.fetchWeather(_city),
-          _forecastService.fetchForecast(_city, days: 3),
-        ]);
+        if (weather && forecast) {
+          final results = await Future.wait([
+            _weatherService.fetchWeather(_city),
+            _forecastService.fetchForecast(_city, days: days),
+          ]);
 
-        _weather = results[0] as Weather;
-        _forecast = results[1] as WeatherForecast;
+          _weather = results[0] as Weather;
+          _forecast = results[1] as WeatherForecast;
+        } else if (weather) {
+          _weather = await _weatherService.fetchWeather(_city);
+        } else if (forecast) {
+          _forecast = await _forecastService.fetchForecast(_city, days: days);
+        }
       },
       errorMessage: 'Failed to refresh weather data for $_city',
     );
   }
 
-  Future<void> refreshWeatherOnly() async {
-    await _executeAsyncOperation(
-      operation: () async {
-        _weather = await _weatherService.fetchWeather(_city);
-      },
-      errorMessage: 'Failed to refresh current weather for $_city',
-    );
-  }
-
-  Future<void> useCurrentLocation() async {
+  Future<void> useCurrentLocation({int days = 3}) async {
     await _executeAsyncOperation(
       operation: () async {
         final position = await _getCurrentPosition();
-
-        final results = await Future.wait([
-          _weatherService.fetchWeatherByCoords(
-            position.latitude,
-            position.longitude,
-          ),
-          _forecastService.fetchForecastByCoords(
-            position.latitude,
-            position.longitude,
-            days: 3,
-          ),
-        ]);
-
-        _weather = results[0] as Weather;
-        _forecast = results[1] as WeatherForecast;
+        await _fetchByCoords(position.latitude, position.longitude, days: days);
         _city = _weather?.cityName ?? 'Current Location';
       },
       errorMessage: 'Failed to load weather for current location',
-    );
-  }
-
-  Future<void> refreshForecastOnly({int days = 3}) async {
-    await _executeAsyncOperation(
-      operation: () async {
-        _forecast = await _forecastService.fetchForecast(_city, days: days);
-      },
-      errorMessage: 'Failed to refresh forecast for $_city',
     );
   }
 
@@ -132,10 +112,26 @@ class WeatherProvider extends ChangeNotifier {
 
   void _clearError() {
     _error = null;
+    notifyListeners();
   }
 
   void _setError(String message) {
     _error = message;
+    notifyListeners();
+  }
+
+  Future<void> _fetchByCoords(
+    double latitude,
+    double longitude, {
+    int days = 3,
+  }) async {
+    final results = await Future.wait([
+      _weatherService.fetchWeatherByCoords(latitude, longitude),
+      _forecastService.fetchForecastByCoords(latitude, longitude, days: days),
+    ]);
+
+    _weather = results[0] as Weather;
+    _forecast = results[1] as WeatherForecast;
   }
 
   Future<void> _bootstrapWithLocation() async {

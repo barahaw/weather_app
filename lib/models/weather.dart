@@ -1,9 +1,7 @@
-// Re-export all models for backward compatibility
 export 'hourly_forecast.dart';
 export 'forecast_day.dart';
 export 'weather_forecast.dart';
 
-/// Represents current weather information for a location
 class Weather {
   final String cityName;
   final double temperature;
@@ -17,7 +15,6 @@ class Weather {
     required this.iconUrl,
   });
 
-  /// Creates a Weather instance from JSON API response
   factory Weather.fromJson(Map<String, dynamic> json) {
     try {
       return Weather(
